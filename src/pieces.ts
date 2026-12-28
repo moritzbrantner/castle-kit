@@ -46,7 +46,7 @@ const facing = (out: readonly [number, number]) => Math.atan2(out[0], out[1]);
 const cuts: Record<string, Cut> = {
   "corner-tower": { groups: (c) => [`tower-${c.plan.towers.find((t) => t.kind === "corner")!.id}`], place: (c) => { const t = c.plan.towers.find((q) => q.kind === "corner")!; return { at: t.centre, turn: 0 }; }, data: (c) => { const t = c.plan.towers.find((q) => q.kind === "corner")!; return { radius: t.radius, walkHeight: round(t.walk), deckHeight: round(t.deck), doors: doorsOf(c, t.id, t.centre) }; } },
   "stretch-with-stair": { groups: (c) => [`curtain-${c.plan.stairs[0].curtain}`, `stair-${c.plan.stairs[0].curtain}`], place: (c) => { const w = c.plan.curtains[c.plan.stairs[0].curtain], l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); return { at: [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], turn: facing([-(w.b[1] - w.a[1]) / l, (w.b[0] - w.a[0]) / l]) }; }, data: (c) => { const s = c.plan.stairs[0], w = c.plan.curtains[s.curtain]; return { builtLength: round(w.u1 - w.u0), walkHeight: round(w.stretches[0].height), stair: { steps: s.steps, riser: round((s.high - s.low) / s.steps), width: s.width } }; } },
-  gatehouse: { groups: (c) => ["gatehouse", ...c.plan.gate.towers.map((t) => `tower-${t}`)], place: (c) => ({ at: c.plan.gate.centre, turn: facing(c.plan.gate.out), y: c.plan.gate.floor }), data: (c) => { const g = c.plan.gate; return { passage: { width: g.width, height: g.height, depth: g.depth }, walkHeight: round(g.walk - g.floor), workingGate: "Put the piece working-gate of the same style at this origin.", ditch: { length: g.bridge, depth: 3.1 } }; } },
+  gatehouse: { groups: (c) => ["gatehouse", ...c.plan.gate.towers.map((t) => `tower-${t}`)], place: (c) => ({ at: c.plan.gate.centre, turn: facing(c.plan.gate.out), y: c.plan.gate.floor }), data: (c) => { const g = c.plan.gate; return { passage: { width: g.width, height: g.height, depth: g.depth }, walkHeight: round(g.walk - g.floor), workingGate: "Put the piece working-gate at this origin. It fits every style.", ditch: { length: g.bridge, depth: 3.1 } }; } },
   keep: { groups: () => ["keep"], place: (c) => ({ at: c.plan.keep!.centre, turn: -c.plan.keep!.turn }), data: (c) => ({ size: c.plan.keep!.half.map((h) => round(h * 2)), floor: round(c.plan.keep!.floor), height: round(c.plan.keep!.height) }) },
   hall: { groups: () => ["hall-0"], place: (c) => ({ at: c.plan.halls[0].centre, turn: -c.plan.halls[0].turn }) },
 };
@@ -87,7 +87,7 @@ function whole(style: Style, finish: Finish, seed: number, age: number): Rest {
     model: c.object, collision: { mesh: collision(c) },
     data: {
       seed, land: { kind: "hill", rise: 9, about: "Call land() and the plan's ground() for the earth it stands on. heights is a coarse copy, in rows along +X.", heights: heights(p.ground, 56, 4) },
-      gate: { position: flat(c.gate.position), turn: round(c.gate.turn), piece: `${style.id}-working-gate` },
+      gate: { position: flat(c.gate.position), turn: round(c.gate.turn), piece: "working-gate" },
       towers: p.towers.map((t) => ({ kind: t.kind, centre: t.centre.map(round), radius: t.radius, walk: round(t.walk), deck: round(t.deck) })),
       ways: c.walkways.map((w) => ({ from: w.from, to: w.to, kind: w.kind, width: w.width, points: line(w.points) })), reachedFromTheField: [...found.keys()],
       ...(c.fallen ? { fallenShare: round(c.fallen) } : {}),
@@ -176,12 +176,11 @@ export function entries(): Entry[] {
       one("corner-tower", "corner tower", "Towers and gates", (f) => part(style, f, "corner-tower", ages.weathered)),
       one("stretch-with-stair", "curtain wall with its stair", "Walls", (f) => part(style, f, "stretch-with-stair", ages.weathered)),
       one("gatehouse", "gatehouse", "Towers and gates", (f) => part(style, f, "gatehouse", ages.weathered)),
-      one("working-gate", "drawbridge and portcullis on one windlass", "Towers and gates", (f) => machine(style, f)),
+      ...(style.id === "north" ? [{ key: "working-gate", title: "Drawbridge and portcullis on one windlass", family: "Towers and gates", style, make: (f: Finish) => machine(style, f) }] : []),
       one("keep", "keep", "Buildings", (f) => part(style, f, "keep", ages.weathered)),
       one("hall", "hall", "Buildings", (f) => part(style, f, "hall", ages.weathered)),
       one("castle", "castle on a hill", "Castles", (f) => whole(style, f, 4, ages.weathered)),
-      // Ruins of whole castles are large files. One is enough to look at, and the code makes the others.
-      ...(style.id === "north" ? [one("castle-ruin", "ruined castle on a hill", "Castles", (f) => whole(style, f, 4, ages.ruined))] : []),
+      // Ruins of whole castles are large files. The code makes them: `age: ages.ruined`.
     ];
   });
 }

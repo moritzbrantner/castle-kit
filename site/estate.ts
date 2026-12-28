@@ -46,7 +46,7 @@ export async function estate(stage: Stage, finish: Finish, options: EstateOption
       if (p.keep) cobbles = Math.max(cobbles, smooth(p.keep.half[0] + 4 + fine * 2, p.keep.half[0] + 2, Math.hypot(x - middle[0], z - middle[1])));
       dirt *= 1 - cobbles;
     } else forest = smooth(0.5, 0.62, wood(x, z)) * smooth(84, 112, far) + smooth(0.55, 0.75, wide) * 0.25 * smooth(20, 60, far);
-    const gx = x - g.centre[0], gz = z - g.centre[1], ditch = Math.abs(gx * g.along[0] + gz * g.along[1]) < 18 && gx * g.out[0] + gz * g.out[1] < 11 ? 0.2 : 1, rock = ditch * smooth(0.7, 1.15, steep + (fine - 0.5) * 0.4) * (track < 4 ? smooth(2, 4, track) : 1);
+    const gx = x - g.centre[0], gz = z - g.centre[1], ditch = Math.abs(gx * g.along[0] + gz * g.along[1]) < 18 && gx * g.out[0] + gz * g.out[1] < 11 ? 0.2 : 1, rock = Math.max(ditch * smooth(0.7, 1.15, steep + (fine - 0.5) * 0.4), smooth(1.2, 1.9, steep)) * (track < 4 ? smooth(2, 4, track) : 1);
     dirt = Math.max(dirt, smooth(0.36, 0.6, steep + (wide - 0.5) * 0.3) * 0.6);
     const left = 1 - rock;
     forest *= 1 - dirt;

@@ -117,7 +117,7 @@ export function plan(given: CastleSpec): Plan {
     y += (floor - y) * level;
     // Steep under the bridge, where masonry holds the bank. Elsewhere the far bank slopes.
     const beside = smooth(2.7, 4.6, s), bank = bridge + 0.15 + beside * 3.4;
-    const cut = smooth(0.15, 0.9 + beside * 2.6, d) * (1 - smooth(bridge + 0.05 - beside * 1.4, bank, d)) * (1 - smooth(half + gateRadius + 2, half + gateRadius + 9, s));
+    const cut = smooth(beside * 0.45 - 0.3, 0.12 + beside * 3.38, d) * (1 - smooth(bridge + 0.05 - beside * 1.4, bank, d)) * (1 - smooth(half + gateRadius + 2, half + gateRadius + 9, s));
     return y - 3.1 * cut;
   };
 

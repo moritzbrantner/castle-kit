@@ -26,7 +26,7 @@ Castles built stone by stone from a plan. Every stone knows what carries it, so 
 
 Download the archive of the [latest release](https://github.com/moritzbrantner/castle-kit/releases/latest). `kit.json` lists every piece with its levels of detail, cost, bounds, collision, clips, licence and origin. Files are glTF 2.0 in metres, Y up, without mesh compression. Textures are KTX2 and shared by all pieces: three materials draw a whole castle.
 
-- **Castles** come with a collision mesh, their towers, the heights of their land and every way on foot in `data.ways`. The gate is a piece of its own. Put `<style>-working-gate` at `data.gate`.
+- **Castles** come with a collision mesh, their towers, the heights of their land and every way on foot in `data.ways`. The gate is a piece of its own. Put `working-gate` at `data.gate`. It fits all three styles.
 - **The working gate** has the clip `open`. Play it backwards to close the gate.
 - **Walls in bodies** (`<style>-fracture-wall`) have one node for each body. `data.bodies` gives its mass, its box and what it rests on, with the area of each bed. Remove a body, drop what has lost its beds, and hand the rest to your physics engine.
 - **Single towers, walls and the gatehouse** come from one castle on level ground with walks at 7 m, so they fit each other.
@@ -58,6 +58,7 @@ To add a style, add an entry to `src/style.ts` and a set of photographs to `tool
 - The fall in `breach` follows one path for each stone, chosen so that it ends on the heap. Stones do not push each other on the way. Use the walls in bodies for that.
 - Towers have one room at the height of the walk and a deck above it. There are no stairs inside them. The keep and the halls are empty.
 - A castle needs land that a mason would accept. On slopes steeper than about one in four the walls get very high on one side.
+- Ruined castles are not among the files, because of their size. Build one with `age: ages.ruined`.
 - A new castle takes some seconds to build, because every stone is laid. Build it ahead of time in a game.
 - The guards in the showcase are simple figures for scale. Trees more than a hundred metres away are painted cards, and the land is part of the page and not of the kit's files.
 

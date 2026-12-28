@@ -107,7 +107,8 @@ export function laying(options: WallOptions & { seconds?: number; scaffold?: boo
   const X = (u: number) => u - length / 2, when = (test: (id: number) => boolean, last = false) => { let t = last ? 0 : laid; shown.forEach((id, i) => { if (test(id)) t = last ? Math.max(t, start[i]) : Math.min(t, start[i]); }); return t; };
   const arched = openings.filter((o) => o.head !== "flat");
   arched.forEach((o: Opening, k) => {
-    const hole = clear(o), top = Math.max(...hole.map((p) => p[1])), spring = o.sill + o.height, curve = hole.filter((p) => p[1] > spring - 0.01).sort((a, b) => a[0] - b[0]);
+    // The two lower corners come first, then the arch from right to left.
+    const curve = clear(o).slice(2).reverse(), top = Math.max(...curve.map((p) => p[1])), spring = curve[0][1];
     const near = (id: number) => { const x = w.stones[id]; return x.arch !== undefined && x.kind !== "lintel" && x.u1 > o.u - o.width && x.u0 < o.u + o.width; };
     timber((b) => {
       const depth = [-0.16, -thickness + 0.16], thick = 0.055;

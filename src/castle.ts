@@ -395,7 +395,7 @@ export function castle(options: CastleOptions, finish: Finish): Castle {
   // ================================================================ gatehouse
   {
     const group = "gatehouse", span = (d: number) => { const T = p.towers[g.towers[0]], C = Math.hypot(T.centre[0] - g.centre[0], T.centre[1] - g.centre[1]); return { left: -C, right: C, d }; }, { left, right } = span(0);
-    const passage: Opening = { head: style.arch, u: 0, sill: g.floor, width: g.width, height: g.height, ring: 0.62, voussoir: stone === "brick" ? 0.12 : 0.42 };
+    const passage: Opening = { head: style.arch, u: 0, sill: g.floor - 0.08, width: g.width, height: g.height + 0.08, ring: 0.62, voussoir: stone === "brick" ? 0.12 : 0.42 };
     const FRONT = 1.3, topY = g.walk + 3.2, base = g.floor - 3.8;
     const front = line(gx(left, 0), gx(right, 0)), L = front.length, end = p.towers[g.towers[0]].radius - 0.7, inset = end + 0.35;
     const slots: Opening[] = [-1, 1].map((s) => ({ head: "flat", u: L / 2 + s * (g.width / 2 + 0.33), sill: g.floor + g.height + 0.8, width: 0.24, height: 0.9, ring: 0.26 }));
@@ -415,9 +415,14 @@ export function castle(options: CastleOptions, finish: Finish): Castle {
       const flank = lay(`gate-side-${s}`, group, { frame, outline: face, behind: room, thickness: g.side - g.width / 2 - 0.22, facing: PARAPET, core: 1, levels: [g.walk] }, { hidden: (_, v) => v < g.floor - 0.4 });
       copings(group, flank, s > 0 ? 1.95 : 0.1, s > 0 ? M - 0.1 : M - 1.95, g.walk);
     }
-    const rear = line(gx(g.side, -g.depth), gx(-g.side, -g.depth)), back = lay("gate-rear", group, { frame: rear, outline: [[0, g.floor - 0.9], [g.side * 2, g.floor - 0.9], ...battlement(style, 0, g.side * 2, g.walk).reverse()], behind: [[0, g.floor - 0.9], [g.side * 2, g.floor - 0.9], [g.side * 2, sideTop], [0, sideTop]], thickness: 1, facing: PARAPET, core: 0, quoins: [1, -1], openings: [{ ...passage, u: g.side, height: g.height + 0.25, width: g.width + 0.2 }], levels: [g.walk] }, { hidden: (_, v) => v < g.floor - 0.4 });
+    const rear = line(gx(g.side, -g.depth), gx(-g.side, -g.depth)), back = lay("gate-rear", group, { frame: rear, outline: [[0, g.floor - 0.9], [g.side * 2, g.floor - 0.9], ...battlement(style, 0, g.side * 2, g.walk).reverse()], behind: [[0, g.floor - 0.9], [g.side * 2, g.floor - 0.9], [g.side * 2, sideTop], [0, sideTop]], thickness: 1, facing: PARAPET, core: 0, quoins: [1, -1], openings: [{ ...passage, u: g.side, height: g.height + 0.33, width: g.width + 0.2 }], levels: [g.walk] }, { hidden: (_, v) => v < g.floor - 0.4 });
     copings(group, back, 0, g.side * 2, g.walk);
     stringCourse(group, back, 0, g.side * 2, g.walk);
+    // The sill: the bridge comes down against it, and the bank of the ditch falls away behind its face.
+    for (const [from, to] of [[-1.5, -0.42], [-0.42, 0.55], [0.55, 1.5]] as const) {
+      const pick = r(), a = gx(from, 0), b = gx(to, 0), m = placeOn(line(a, b), (to - from) / 2, g.floor - 0.235, -0.24);
+      timber(group, on(gx(0, -0.2), g.floor), () => true, (c) => block(c, m, [to - from - 0.006, 0.5, 0.76], 0.02, stoneSkin(stone, "flag", 0, pick), (q) => weather(q, 0, pick)));
+    }
     // Barrel vault, laid as a sheet bent over the passage.
     const wide = g.width + 0.42, rise = style.arch === "pointed" ? wide * 0.62 : wide / 2, spring = g.floor + g.height + 0.12 - rise, arcLength = style.arch === "pointed" ? wide * 1.3 : Math.PI * (wide / 2);
     const vaultFrame: Frame = {

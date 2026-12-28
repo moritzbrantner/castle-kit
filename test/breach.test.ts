@@ -118,3 +118,15 @@ describe("loads", () => {
     expect(centring.visible).toBe(true);
   });
 });
+
+test("a wall can be laid over every arch, in every style, with its centring inside the opening", () => {
+  for (const style of Object.values(styles)) for (const head of ["round", "pointed", "segmental", "flat"] as const) for (const width of [1, 3.2]) {
+    const l = laying({ style, seed: 3, length: 7, height: 4, thickness: 1, detail: 0, openings: [{ head, u: 3.5, sill: 0, width, height: head === "pointed" ? 3.1 : 2.6, ring: 0.4, voussoir: 0.26 }], scaffold: false, seconds: 20 }, plain(style.id));
+    const box = new THREE.Box3();
+    l.object.traverse((o) => { if (o.name.startsWith("centring")) box.expandByObject(o); });
+    expect([style.id, head, width, box.isEmpty()]).toEqual([style.id, head, width, head === "flat"]);
+    if (box.isEmpty()) continue;
+    expect(box.max.x - box.min.x).toBeGreaterThan(width * 0.85);
+    expect(box.max.x - box.min.x).toBeLessThan(width + 0.05);
+  }
+});

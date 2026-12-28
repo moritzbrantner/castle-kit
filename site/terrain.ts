@@ -128,7 +128,7 @@ export async function terrain(ground: Ground, { cover, centre = [0, 0], radius =
 }
 
 /** Haze in the depth, in the colour of the sky at the horizon. Call it for every picture; it follows the light. */
-export function haze(object: THREE.Object3D, density = 0.0018) {
+export function haze(object: THREE.Object3D, density = 0.0014) {
   let scene: THREE.Scene | undefined, seen: unknown;
   const fog = new THREE.FogExp2(0xaab4c4, density), rim: THREE.Color[] = [], way = new THREE.Vector3();
   return {
@@ -145,7 +145,7 @@ export function haze(object: THREE.Object3D, density = 0.0018) {
           const canvas = new OffscreenCanvas(16, 1), context = canvas.getContext("2d")!;
           context.drawImage(image, 0, image.height * 0.43, image.width, image.height * 0.04, 0, 0, 16, 1);
           const { data } = context.getImageData(0, 0, 16, 1);
-          for (let i = 0; i < 16; i++) rim[i] = new THREE.Color().setRGB(data[i * 4] / 255, data[i * 4 + 1] / 255, data[i * 4 + 2] / 255, THREE.SRGBColorSpace).multiplyScalar(scene.backgroundIntensity * 0.82);
+          for (let i = 0; i < 16; i++) rim[i] = new THREE.Color().setRGB(data[i * 4] / 255, data[i * 4 + 1] / 255, data[i * 4 + 2] / 255, THREE.SRGBColorSpace).multiplyScalar(scene.backgroundIntensity * 0.72);
         }
       }
       if (camera && rim.length) {

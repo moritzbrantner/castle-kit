@@ -205,7 +205,7 @@ def encode(name, rgb, normal, orm):
             continue
         how = ["--format", "R8G8B8_SRGB", "--assign-tf", "srgb"] if kind == "color" else ["--format", "R8G8B8_UNORM", "--assign-tf", "linear"]
         pack = ["--encode", "uastc", "--uastc-quality", "2", "--uastc-rdo", "--uastc-rdo-l", "1.2", "--zstd", "19"] if kind == "normal" else ["--encode", "basis-lz", "--clevel", "2", "--qlevel", "200"]
-        subprocess.run(["ktx", "create", *how, "--assign-primaries", "bt709", "--generate-mipmap", *pack, str(png), str(ktx)], check=True)
+        subprocess.run(["ktx", "create", *how, "--assign-primaries", "bt709", "--generate-mipmap", *(["--levels", "6"] if name == "works" else []), *pack, str(png), str(ktx)], check=True)
         print(ktx.name, ktx.stat().st_size // 1024, "KiB", flush=True)
 
 
