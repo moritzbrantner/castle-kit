@@ -43,7 +43,7 @@ function ribbon(path: THREE.Vector3[]) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
   g.setIndex(index);
-  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ name: "way", color: new THREE.Color(2.4, 0.95, 0.2), side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ name: "way", color: new THREE.Color(1.5, 0.5, 0.08), side: THREE.DoubleSide }));
   mesh.userData.guide = true;
   return mesh;
 }
@@ -54,22 +54,20 @@ export async function drawPlan(stage: Stage, v: Values, ground: Ground, linked?:
   const asked = new URLSearchParams(location.hash.split("?")[1]).get("corners")?.split("_").map((c) => c.split(",").map(Number) as Point);
   if (asked && asked.length > 2 && asked.every((p) => p.length === 2 && p.every(Number.isFinite))) moved = { of, corners: asked };
   const view: View = linked ?? { position: [40, 44, 58], target: [0, 4, 2], fov: 38 };
-  const make = (outline: Point[]) => estate(finish, { style, seed, outline, age: 0.4, detail: 0, ground, wallHeight: Number(v.wall), blades: 0, view: () => view });
+  const make = (outline: Point[]) => estate(finish, { style, seed, outline, age: 0.4, detail: 0, ground, wallHeight: Number(v.wall), blades: 0, trees: 0, view: () => view });
   let corners = moved?.of === of ? moved.corners : drawn(), problem = "", made: Awaited<ReturnType<typeof make>>;
   try { made = await make(corners); } catch (e) {
     problem = e instanceof Error ? e.message : String(e);
     moved = undefined;
     made = await make(corners = drawn());
   }
-  const { castle: c, object } = made, path = round(c.walkways), line = ribbon(path), lights = lanterns(path, finish), whole = lights.length;
+  const { castle: c, object } = made, path = round(c.walkways), line = ribbon(path), lights = lanterns(path, finish, 12), whole = lights.length;
   line.visible = Boolean(v.route);
   object.add(line, lights.object);
   return {
     object, camera: view,
     set(next) { line.visible = Boolean(next.route); },
-    dispose: made.dispose,
-    sample(t, camera) {
-      made.sample(camera);
+    sample(t) {
       wave(c.flags, t);
       made.gate?.turn(made.gate.mechanism.turns);
       lights.sample(t);

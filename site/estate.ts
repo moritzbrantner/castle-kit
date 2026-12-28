@@ -12,10 +12,10 @@ import type { Finish } from "../src/surface.ts";
 import { Batch, times } from "../src/batch.ts";
 import { weatherOf } from "../src/breach.ts";
 import { lump } from "../src/rubble.ts";
-import { type Cover, grass, haze, terrain, type Tree, woods } from "./terrain.ts";
+import { type Cover, grass, terrain, type Tree, woods } from "./terrain.ts";
 
-export type Estate = { object: THREE.Group; castle: Castle; gate?: WorkingGate; road: Point[]; /** Call it for every picture. */ sample(camera?: THREE.Camera): void; dispose(): void };
-export type EstateOptions = CastleOptions & { /** Where it is seen from. Trees stay out of that line, and grass grows there. */ view(c: Castle): View; /** Told the plan before anything is laid. */ planned?(p: Plan): void; trees?: number; /** Clumps of grass near the viewer, and pictures of grass further out. */ blades?: number; cards?: number };
+export type Estate = { object: THREE.Group; castle: Castle; gate?: WorkingGate; road: Point[] };
+export type EstateOptions = CastleOptions & { /** Where it is seen from. Trees stay out of that line, and grass grows there. */ view(c: Castle): View; /** Told the plan before anything is laid. */ planned?(p: Plan): void; /** 0 for open land, painted without any wood. */ trees?: number; /** Clumps of grass near the viewer, and pictures of grass further out. */ blades?: number; cards?: number };
 
 const toSegment = (x: number, z: number, [ax, az]: Point, [bx, bz]: Point) => { const l = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l)); return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t); };
 
@@ -53,7 +53,7 @@ export async function estate(finish: Finish, options: EstateOptions): Promise<Es
     return [forest * left, dirt * left, rock, cobbles * left];
   };
   const seed = options.seed;
-  function wood(x: number, z: number) { return noise3(x * 0.017, seed, z * 0.017, 31) * 0.72 + noise3(x * 0.055, 2, z * 0.055, 32) * 0.28; }
+  function wood(x: number, z: number) { return options.trees === 0 ? 0 : noise3(x * 0.017, seed, z * 0.017, 31) * 0.72 + noise3(x * 0.055, 2, z * 0.055, 32) * 0.28; }
 
   object.add(built.object);
   let working: WorkingGate | undefined;
@@ -93,8 +93,7 @@ export async function estate(finish: Finish, options: EstateOptions): Promise<Es
     const ahead = Math.min(11, ll * 0.4);
     object.add(grass(ground, cover, [vx + ((lx - vx) / ll) * ahead, vz + ((lz - vz) / ll) * ahead], { count: options.blades ?? 6500, cards: options.cards ?? 72_000, reach: 14, far: 94, seed: 1, keepOff: off, rank, tall: (x, z) => 0.68 + 0.42 * smooth(6, 46, toWall(x, z)) }));
   }
-  const air = haze(object);
-  return { object, castle: built, gate: working, road: way, sample: air.sample, dispose: air.dispose };
+  return { object, castle: built, gate: working, road: way };
 
   /** Stones that came down the hill, that the plough turned up or that the masons left lying at the foot of the wall. */
   function litter() {

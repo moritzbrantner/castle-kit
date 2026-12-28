@@ -4,7 +4,7 @@ import { Batch } from "../src/batch.ts";
 import { block, workSkin } from "../src/dress.ts";
 import type { Finish } from "../src/surface.ts";
 
-const STEP = 1.35, WIDE = 0.2, TALL = 0.3;
+const STEP = 1.35, WIDE = 0.2, TALL = 0.3, FLAME = -0.16 - TALL / 2;
 
 /** An iron frame with a hipped cap and a ring. The origin is the point it hangs from. */
 function frame(finish: Finish) {
@@ -35,11 +35,13 @@ export function lanterns(path: THREE.Vector3[], finish: Finish, count = 7) {
   const object = new THREE.Group(), along = [0], a = new THREE.Vector3(), b = new THREE.Vector3();
   for (let i = 1; i < path.length; i++) along.push(along[i - 1] + path[i].distanceTo(path[i - 1]));
   const length = along.at(-1) ?? 0, model = frame(finish), warm = new THREE.Color(1, 0.55, 0.2);
-  const glass = new THREE.BoxGeometry(WIDE - 0.02, TALL, WIDE - 0.02).translate(0, -0.16 - TALL / 2, 0), lit = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.7, 0.95) });
-  const glow = new THREE.SpriteMaterial({ map: shine(), color: warm.clone().multiplyScalar(1.6), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  const glass = new THREE.BoxGeometry(WIDE - 0.02, TALL, WIDE - 0.02).translate(0, FLAME, 0), lit = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.7, 0.95) });
+  const glow = new THREE.SpriteMaterial({ map: shine(), color: warm.clone().multiplyScalar(2.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  // The shine lies in front of the frame, wherever the viewer is.
+  glow.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace("gl_Position = projectionMatrix * mvPosition;", "mvPosition.z += 0.35;\n\tgl_Position = projectionMatrix * mvPosition;"); };
   const carried = length > 1 ? Array.from({ length: count }, () => {
     const one = new THREE.Group(), lamp = new THREE.PointLight(warm, 26, 11, 1.8), halo = new THREE.Sprite(glow);
-    halo.position.y = lamp.position.y = -0.16 - TALL / 2;
+    halo.position.y = lamp.position.y = FLAME;
     halo.scale.setScalar(2.6);
     one.add(model.clone(), new THREE.Mesh(glass, lit), lamp, halo);
     one.traverse((o) => { o.userData.guide = true; });

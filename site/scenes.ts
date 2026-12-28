@@ -16,7 +16,7 @@ import { dust } from "./dust.ts";
 import { estate } from "./estate.ts";
 import { drawPlan } from "./drawn.ts";
 import { ageChoice, ageOf, finishOf, styleChoice, styleOf } from "./shop.ts";
-import { grass, haze, terrain, type Tree, woods } from "./terrain.ts";
+import { grass, terrain, type Tree, woods } from "./terrain.ts";
 import { yard } from "./yard.ts";
 
 type P3 = [number, number, number];
@@ -42,7 +42,7 @@ function viewOf(c: Castle, id: string): View {
 }
 const home: ShowScene = {
   id: "castle", title: "Castle on a hill", text: "Grown from one seed over uneven ground: walls, towers, stairs, keep and a gate that opens. Draw another seed, or change the way it is built.",
-  mood: "dusk", ground: "none", duration: 26, start: 14, camera: field,
+  mood: "dusk", ground: "none", haze: 0.0014, duration: 26, start: 14, camera: field,
   controls: [styleChoice(), views, { key: "seed", label: "Seed", type: "seed", value: 9 }, ageChoice(), { key: "keep", label: "Keep", type: "toggle", value: true }],
   async build(stage, v) {
     const style = styleOf(v.style), seed = Number(v.seed);
@@ -51,8 +51,7 @@ const home: ShowScene = {
     const { castle: c } = made;
     return {
       object: made.object, camera: view,
-      sample(t, camera) { made.sample(camera); wave(c.flags, t); made.gate?.sample(t); },
-      dispose: made.dispose,
+      sample(t) { wave(c.flags, t); made.gate?.sample(t); },
       facts: () => ({ Stones: c.stones.toLocaleString("en"), Masonry: `${Math.round(c.volume).toLocaleString("en")} m³`, ...(c.fallen ? { Fallen: `${Math.round(c.fallen * 100)} %` } : {}), Towers: c.plan.towers.length }),
     };
   },
@@ -61,7 +60,7 @@ const home: ShowScene = {
 const heads = [{ value: "round", label: "Round" }, { value: "pointed", label: "Pointed" }, { value: "flat", label: "Lintel" }];
 const masonry: ShowScene = {
   id: "masonry", title: "Laying a wall", text: "Nothing is laid before what it rests on. Arches wait on timber centring until the keystone is in. Colour the stones by load to see the weight flow round the opening.",
-  mood: "day", ground: "none", duration: 48, start: 30, camera: { position: [5.6, 2.7, 12.6], target: [0.5, 2.2, -0.4], fov: 40 },
+  mood: "day", ground: "none", haze: 0.0014, duration: 48, start: 30, camera: { position: [5.6, 2.7, 12.6], target: [0.5, 2.2, -0.4], fov: 40 },
   controls: [
     styleChoice("south"),
     { key: "head", label: "Doorway", type: "choice", options: heads, value: "round" },
@@ -82,8 +81,7 @@ const masonry: ShowScene = {
     object.add(made.object, around.object, yard(await finishOf(stage, style.id), style.id, length));
     return {
       object, camera: linked(),
-      sample(t, camera) { now = t; made.sample(t); around.sample(camera); },
-      dispose: around.dispose,
+      sample(t) { now = t; made.sample(t); },
       set(next) { made.showLoad(Boolean(next.load)); },
       facts: () => ({ Laid: `${made.count(now)} of ${made.stones} stones`, "Weight of the wall": `${made.tonnes.toFixed(0)} t`, "Heaviest load on one stone": `${made.most.toFixed(1)} t` }),
     };
@@ -99,13 +97,13 @@ async function country(seed: number, bare: (x: number, z: number) => number, opt
     const conifer = r() < (options.conifers ?? 0.35);
     trees.push({ x, z, size: conifer ? r.range(12, 20) : r.range(9, 15), conifer });
   }
-  const cover = (x: number, z: number): [number, number, number, number] => { const dirt = Math.max(bare(x, z), smooth(0.62, 0.75, noise3(x * 0.09, 7, z * 0.09, 43)) * 0.7); return [wood(x, z) * (1 - dirt), dirt, 0, 0]; }, air = haze(object);
+  const cover = (x: number, z: number): [number, number, number, number] => { const dirt = Math.max(bare(x, z), smooth(0.62, 0.75, noise3(x * 0.09, 7, z * 0.09, 43)) * 0.7); return [wood(x, z) * (1 - dirt), dirt, 0, 0]; };
   object.add(await terrain(ground, { cover }), woods(ground, trees, seed), grass(ground, cover, options.at ?? [0, 0], { count: options.blades ?? 6000, cards: options.cards ?? 24_000, reach: 13, far: 75, seed: 5, keepOff: options.keepOff }));
-  return { object, ground, sample: air.sample, dispose: air.dispose };
+  return { object, ground };
 }
 const breaching: ShowScene = {
   id: "breach", title: "Breach", text: "Choose where the shot lands. It takes out what it hits, and then every stone that has lost its footing comes down. The heap holds as much stone as the wall is missing.",
-  mood: "day", ground: "none", duration: 9, start: 7.5, camera: { position: [7.5, 3.1, 12.5], target: [-0.3, 2.9, -0.8], fov: 42 },
+  mood: "day", ground: "none", haze: 0.0014, duration: 9, start: 7.5, camera: { position: [7.5, 3.1, 12.5], target: [-0.3, 2.9, -0.8], fov: 42 },
   controls: [
     styleChoice(),
     { key: "state", label: "State", type: "choice", options: [{ value: "intact", label: "Intact" }, { value: "breached", label: "Breached" }, { value: "ruin", label: "Old ruin" }], value: "breached" },
@@ -133,9 +131,7 @@ const breaching: ShowScene = {
     const loose = made.falls.length, { volume } = made;
     return {
       object, camera: linked(),
-      dispose: around.dispose,
       sample(t, camera) {
-        around.sample(camera);
         made.sample(t);
         cloud?.sample(t, camera);
         if (shot) {
@@ -153,7 +149,7 @@ const breaching: ShowScene = {
 
 const gateway: ShowScene = {
   id: "gate", title: "One windlass", text: "Two men at the crank raise the portcullis while the drawbridge goes down. The chains keep their length, and the counterweight takes up what the two do not balance. Cut the gatehouse open to watch.",
-  mood: "day", ground: "none", duration: 26, start: 6.6, camera: { position: [11, 7, 15], target: [0, 4, 0], fov: 40 },
+  mood: "day", ground: "none", haze: 0.0014, duration: 26, start: 6.6, camera: { position: [11, 7, 15], target: [0, 4, 0], fov: 40 },
   controls: [
     styleChoice(),
     { key: "cut", label: "Cut the gatehouse open", type: "toggle", value: true },
@@ -176,8 +172,7 @@ const gateway: ShowScene = {
     const phi = () => (hand ? open * m.turns : m.angleAt(now)), pose = () => (hand ? w.turn(phi()) : w.sample(now));
     return {
       object: made.object, camera,
-      sample(t, camera) { made.sample(camera); now = t; pose(); wave(made.castle.flags, t); },
-      dispose: made.dispose,
+      sample(t) { now = t; pose(); wave(made.castle.flags, t); },
       set(next) { hand = Boolean(next.hand); open = Number(next.open) / 100; pose(); },
       facts() {
         const p = m.pose(phi());
@@ -189,9 +184,9 @@ const gateway: ShowScene = {
 
 const plans: ShowScene = {
   id: "plan", title: "Draw the plan", text: "Click the ground, and the nearest corner moves there. Walls step with the land, towers stand at every corner, and lanterns are carried from the gate up to every wall walk.",
-  mood: "dusk", ground: "none", duration: 90, start: 24, camera: { position: [40, 44, 58], target: [0, 4, 2], fov: 38 },
+  mood: "dusk", ground: "none", haze: 0.0014, duration: 90, start: 24, camera: { position: [40, 44, 58], target: [0, 4, 2], fov: 38 },
   controls: [
-    styleChoice("brick"),
+    styleChoice("north"),
     { key: "shape", label: "Outline", type: "choice", options: [{ value: "drawn", label: "From the seed" }, { value: "triangle", label: "Triangle" }, { value: "long", label: "Long" }, { value: "bent", label: "Bent" }], value: "bent" },
     { key: "land", label: "Land", type: "choice", options: [{ value: "level", label: "Level" }, { value: "slope", label: "Slope" }, { value: "hill", label: "Hill" }, { value: "ridge", label: "Ridge" }], value: "slope" },
     { key: "rise", label: "Rise of the land", type: "range", min: 0, max: 16, step: 0.5, value: 9, unit: "m" },
@@ -204,7 +199,7 @@ const plans: ShowScene = {
 
 const ageing: ShowScene = {
   id: "ages", title: "Three ages", text: "The same corner of the same castle: just built, weathered for some centuries, and left to fall. Moss sits on ledges, damp climbs from the foot, soot and rain run down the face.",
-  mood: "day", ground: "none", camera: { position: [4, 5, 40], target: [0, 6.5, 0], fov: 40 },
+  mood: "day", ground: "none", haze: 0.0014, camera: { position: [4, 5, 40], target: [0, 6.5, 0], fov: 40 },
   controls: [styleChoice("south"), { key: "seed", label: "Seed", type: "seed", value: 2 }],
   async build(stage, v) {
     const style = styleOf(v.style), finish = await finishOf(stage, style.id), object = new THREE.Group(), seed = Number(v.seed), facts: Record<string, string> = {};
@@ -219,7 +214,7 @@ const ageing: ShowScene = {
     }
     const around = await country(3, (x, z) => (Math.abs(x) < GAP * 1.5 ? smooth(6.6 + noise3(x * 0.3, 1, z * 0.3, 5) * 2.5, 4.4, near(x, z)) * 0.85 : 0), { at: [0, 20], keepOff: (x, z) => near(x, z) < 4 && Math.abs(x) < GAP * 1.5 });
     object.add(around.object);
-    return { object, camera: linked(), facts: () => facts, sample: (_, camera) => around.sample(camera), dispose: around.dispose };
+    return { object, camera: linked(), facts: () => facts };
   },
 };
 

@@ -125,39 +125,6 @@ export async function terrain(ground: Ground, { cover, centre = [0, 0], radius =
   return mesh;
 }
 
-/** Haze in the depth, in the colour of the sky at the horizon. Call it for every picture; it follows the light. */
-export function haze(object: THREE.Object3D, density = 0.0014) {
-  let scene: THREE.Scene | undefined, seen: unknown;
-  const fog = new THREE.FogExp2(0xaab4c4, density), rim: THREE.Color[] = [], way = new THREE.Vector3();
-  return {
-    sample(camera?: THREE.Camera) {
-      let top: THREE.Object3D = object;
-      while (top.parent) top = top.parent;
-      if (!(top instanceof THREE.Scene)) return;
-      scene = top;
-      const sky = scene.background as THREE.Texture | null;
-      if (sky !== seen) {
-        seen = sky;
-        const image = sky?.image as CanvasImageSource | undefined;
-        if (image instanceof HTMLImageElement || image instanceof ImageBitmap) {
-          const canvas = new OffscreenCanvas(16, 1), context = canvas.getContext("2d")!;
-          context.drawImage(image, 0, image.height * 0.43, image.width, image.height * 0.04, 0, 0, 16, 1);
-          const { data } = context.getImageData(0, 0, 16, 1);
-          for (let i = 0; i < 16; i++) rim[i] = new THREE.Color().setRGB(data[i * 4] / 255, data[i * 4 + 1] / 255, data[i * 4 + 2] / 255, THREE.SRGBColorSpace).multiplyScalar(scene.backgroundIntensity * 0.72);
-        }
-      }
-      if (camera && rim.length) {
-        // The horizon is brighter towards the sun, and so is the haze before it.
-        camera.getWorldDirection(way);
-        const at = ((Math.atan2(way.z, way.x) / (Math.PI * 2) + 1.5) % 1) * 16 - 0.5, i = Math.floor(at);
-        fog.color.copy(rim[(i + 16) % 16]).lerp(rim[(i + 17) % 16], at - i);
-      }
-      scene.fog = fog;
-    },
-    dispose() { if (scene?.fog === fog) scene.fog = null; },
-  };
-}
-
 /** A clump of bent blades. Its normals point mostly up, so that a meadow is lit like the ground it grows on. */
 function tuft(seed: number, blades: number) {
   const r = random(`tuft/${seed}`), position: number[] = [], normal: number[] = [], color: number[] = [], index: number[] = [];
