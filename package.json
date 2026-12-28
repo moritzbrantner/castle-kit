@@ -1,0 +1,25 @@
+{
+  "name": "@moritzbrantner/castle-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Castles from a plan, masonry laid stone by stone, walls that fall for a reason, and a gate worked from one windlass",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "check": "tsc -p . && bun test",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@moritzbrantner/asset-kit-core": "git+https://github.com/moritzbrantner/asset-kit-core.git#3edd0f41fd91e91096bf6cfcc5d23e1d3c41ac77",
+    "polygon-clipping": "^0.15.7",
+    "three": "0.188.0",
+    "three-mesh-bvh": "^0.10.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2"
+  }
+}
