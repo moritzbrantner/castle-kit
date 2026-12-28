@@ -1,9 +1,7 @@
 // The land around a castle: photographed grass, forest floor, dirt, rock and cobbles, mixed by weights at each point.
 // It is drawn as a guide: it belongs to the scene and not to the kit's files.
 import { random } from "@moritzbrantner/asset-kit-core";
-import type { Stage } from "@moritzbrantner/asset-kit-core/stage";
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { noise3, smooth } from "../src/noise.ts";
 import type { Ground } from "../src/plan.ts";
 
@@ -125,39 +123,6 @@ export async function terrain(ground: Ground, { cover, centre = [0, 0], radius =
   mesh.renderOrder = -1;
   mesh.userData.guide = true;
   return mesh;
-}
-
-/** Haze in the depth, in the colour of the sky at the horizon. Call it for every picture; it follows the light. */
-export function haze(object: THREE.Object3D, density = 0.0014) {
-  let scene: THREE.Scene | undefined, seen: unknown;
-  const fog = new THREE.FogExp2(0xaab4c4, density), rim: THREE.Color[] = [], way = new THREE.Vector3();
-  return {
-    sample(camera?: THREE.Camera) {
-      let top: THREE.Object3D = object;
-      while (top.parent) top = top.parent;
-      if (!(top instanceof THREE.Scene)) return;
-      scene = top;
-      const sky = scene.background as THREE.Texture | null;
-      if (sky !== seen) {
-        seen = sky;
-        const image = sky?.image as CanvasImageSource | undefined;
-        if (image instanceof HTMLImageElement || image instanceof ImageBitmap) {
-          const canvas = new OffscreenCanvas(16, 1), context = canvas.getContext("2d")!;
-          context.drawImage(image, 0, image.height * 0.43, image.width, image.height * 0.04, 0, 0, 16, 1);
-          const { data } = context.getImageData(0, 0, 16, 1);
-          for (let i = 0; i < 16; i++) rim[i] = new THREE.Color().setRGB(data[i * 4] / 255, data[i * 4 + 1] / 255, data[i * 4 + 2] / 255, THREE.SRGBColorSpace).multiplyScalar(scene.backgroundIntensity * 0.72);
-        }
-      }
-      if (camera && rim.length) {
-        // The horizon is brighter towards the sun, and so is the haze before it.
-        camera.getWorldDirection(way);
-        const at = ((Math.atan2(way.z, way.x) / (Math.PI * 2) + 1.5) % 1) * 16 - 0.5, i = Math.floor(at);
-        fog.color.copy(rim[(i + 16) % 16]).lerp(rim[(i + 17) % 16], at - i);
-      }
-      scene.fog = fog;
-    },
-    dispose() { if (scene?.fog === fog) scene.fog = null; },
-  };
 }
 
 /** A clump of bent blades. Its normals point mostly up, so that a meadow is lit like the ground it grows on. */
@@ -344,33 +309,5 @@ export function woods(ground: Ground, trees: Tree[], seed = 1) {
     group.add(mesh);
   }
   group.name = "woods";
-  return group;
-}
-
-export type Spot = { x: number; z: number; size: number; turn: number; key: string; level: string };
-/** Copies of pieces standing on the land, one draw call for each mesh and level. */
-export async function scatter(stage: Stage, ground: Ground, spots: Spot[], options: { shadow?: boolean; sink?: number } = {}) {
-  const group = new THREE.Group();
-  group.name = "scattered";
-  for (const list of Map.groupBy(spots, (s) => `${s.key}|${s.level}`).values()) {
-    const { key, level } = list[0], has = stage.piece(key).files.some((f) => f.level === level);
-    const { scene } = await stage.load(key, has ? level : stage.piece(key).files.at(-1)!.level);
-    scene.updateMatrixWorld(true);
-    const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
-    scene.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const g = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), m = mesh.material as THREE.Material;
-      parts.set(m, [...(parts.get(m) ?? []), g]);
-    });
-    for (const [material, geometries] of parts) {
-      const mesh = new THREE.InstancedMesh(geometries.length > 1 ? mergeGeometries(geometries) ?? geometries[0] : geometries[0], material, list.length);
-      list.forEach((s, i) => mesh.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(s.x, ground(s.x, s.z) - (options.sink ?? 0.08) * s.size, s.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.turn), new THREE.Vector3(s.size, s.size, s.size))));
-      mesh.userData.guide = true;
-      mesh.castShadow = !!options.shadow;
-      mesh.receiveShadow = true;
-      group.add(mesh);
-    }
-  }
   return group;
 }

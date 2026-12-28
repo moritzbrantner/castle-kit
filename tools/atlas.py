@@ -473,4 +473,17 @@ if __name__ == "__main__":
         if (OUT / f"{name}.json").exists():
             for key, value in json.loads((OUT / f"{name}.json").read_text()).items():
                 data[key] = {**data.get(key, {}), **value}
+    # The average colour of every cell, in linear light, so that a test can compare the levels of a piece without a renderer.
+    def mean(name, uv=(0, 0, 1, 1)):
+        if name not in pictures:
+            pictures[name] = linear(np.asarray(Image.open(OUT / f"{name}-color.png").convert("RGB"), F) / 255)
+        h, w = pictures[name].shape[:2]
+        return [round(float(v), 4) for v in pictures[name][round(uv[1] * h):round(uv[3] * h), round(uv[0] * w):round(uv[2] * w)].mean((0, 1))]
+    pictures = {}
+    for name, atlas in [*((f"stone-{n}", a) for n, a in data["stone"].items()), *([("works", data["works"])] if "works" in data else [])]:
+        for cells in atlas["cells"].values():
+            for one in cells:
+                one["mean"] = mean(name, one["uv"])
+    for name, wall in data["wall"].items():
+        wall["mean"] = mean(f"wall-{name}")
     (OUT / "atlas.json").write_text(json.dumps(data, separators=(",", ":")))

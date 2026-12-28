@@ -63,7 +63,10 @@ export function dressWall(batch: Batch, wall: Wall, dress: Dress) {
   const depth = dress.stone === "north" ? 0.024 : 0.012, bevel = dress.stone === "north" ? 0.03 : dress.stone === "south" ? 0.018 : 0.006;
   const weather = dress.weather ?? (() => white);
   const solid = (leaf: number, u: number, v: number) => wall.standing(leaf, u, v) || !!dress.hidden?.(u, v, leaf);
-  const last = leaves.length - 1, far = (s: Stone) => dress.detail < 0 && s.kind !== "flag" && s.kind !== "core";
+  const last = leaves.length - 1, footing = (s: Stone) => brick && s.bond === 1;
+  // The tiling picture shows the plain stone of the wall. What has another colour keeps its own stones at every distance:
+  // the fieldstone foot of a brick wall, and the paler corners, arches and merlons of a stone wall.
+  const far = (s: Stone) => dress.detail < 0 && (brick ? s.kind !== "flag" && s.kind !== "core" && !footing(s) : s.kind === "field");
 
   // Far away, the stones of one bed that lie side by side become one face.
   const joins: [Stone[], Stone[]] | undefined = dress.detail < 0 ? [[], []] : undefined;
@@ -221,7 +224,7 @@ export function dressWall(batch: Batch, wall: Wall, dress: Dress) {
       batch.face("wall", corners, [uv(p, front), uv(p, back), uv(q, back), uv(q, front)], tints);
       return;
     }
-    const old = stone.pick < dress.age, skin = jamb && !brick ? cell(atlas, old ? "trimAged" : "trim", (stone.pick * 53) % 1) : stone.kind === "core" ? cell(atlas, "core", 0) : cell(atlas, old ? "cutAged" : "cut", 0);
+    const old = stone.pick < dress.age, skin = jamb && !brick ? cell(atlas, old ? "trimAged" : "trim", (stone.pick * 53) % 1) : stone.kind === "core" ? cell(atlas, "core", 0) : footing(stone) ? cell(atlas, old ? "squareAged" : "square", (stone.pick * 53) % 1) : cell(atlas, old ? "cutAged" : "cut", 0);
     const whole = jamb, sw = whole ? 1 : Math.min(1, deep / skin.size[0]), th = whole ? 1 : Math.min(1, l / skin.size[1]);
     const s0 = (1 - sw) * ((stone.pick * 7.3) % 1), t0 = (1 - th) * ((stone.tone * 9.1) % 1);
     batch.face("stone", corners, [uvIn(skin, s0, t0), uvIn(skin, s0 + sw, t0), uvIn(skin, s0 + sw, t0 + th), uvIn(skin, s0, t0 + th)], tints);
