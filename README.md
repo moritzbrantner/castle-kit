@@ -60,17 +60,17 @@ To add a style, add an entry to `src/style.ts` and a set of photographs to `tool
 - A castle needs land that a mason would accept. On slopes steeper than about one in four the walls get very high on one side.
 - Ruined castles are not among the files, because of their size. Build one with `age: ages.ruined`.
 - A new castle takes some seconds to build, because every stone is laid. Build it ahead of time in a game.
-- The guards in the showcase are simple figures for scale. Trees more than a hundred metres away are painted cards, and the land is part of the page and not of the kit's files.
+- The kit has no plants and no people. The land, the grass, the painted trees and the lanterns in the showcase belong to the page and not to the kit's files.
 
 ## Build it
 
 ```sh
 bun install
-bun run check          # types, masonry, support, routes, mechanics
+bun run check          # types, masonry, support, routes, mechanics, colours of the levels
 bunx asset-kit all     # kit, page, pictures and archive in dist/
 bunx asset-kit serve
 ```
 
 ## Credits
 
-Code and models are MIT. Stone, brick, timber, slate and iron are cut from [ambientCG](https://ambientcg.com) photographs (CC0), listed in `assets/photographs.json`. Trees, bushes and guards come from releases of asset-tooling, with bark by Quaternius and twigs by Poly Haven (CC0). Skies and ground come with [asset-kit-core](https://github.com/moritzbrantner/asset-kit-core), which also makes the page, the export and the checks.
+Code and models are MIT. Stone, brick, timber, slate and iron are cut from [ambientCG](https://ambientcg.com) photographs (CC0), listed in `assets/photographs.json`. Trees, grass and lanterns in the showcase are made by the page. Skies and ground come with [asset-kit-core](https://github.com/moritzbrantner/asset-kit-core), which also makes the page, the export and the checks.

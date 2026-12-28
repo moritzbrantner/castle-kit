@@ -1,6 +1,6 @@
-// A castle with the land it stands on: road, ditch, trodden court, rocks, trees and grass.
+// A castle with the land it stands on: road, ditch, trodden court, rocks, woods and grass.
 import { random } from "@moritzbrantner/asset-kit-core";
-import type { Stage, View } from "@moritzbrantner/asset-kit-core/stage";
+import type { View } from "@moritzbrantner/asset-kit-core/stage";
 import * as THREE from "three";
 import { type Castle, castle, type CastleOptions } from "../src/castle.ts";
 import type { Point } from "../src/frame.ts";
@@ -12,14 +12,14 @@ import type { Finish } from "../src/surface.ts";
 import { Batch, times } from "../src/batch.ts";
 import { weatherOf } from "../src/breach.ts";
 import { lump } from "../src/rubble.ts";
-import { type Cover, grass, haze, scatter, type Spot, terrain, type Tree, woods } from "./terrain.ts";
+import { type Cover, grass, haze, terrain, type Tree, woods } from "./terrain.ts";
 
 export type Estate = { object: THREE.Group; castle: Castle; gate?: WorkingGate; road: Point[]; /** Call it for every picture. */ sample(camera?: THREE.Camera): void; dispose(): void };
 export type EstateOptions = CastleOptions & { /** Where it is seen from. Trees stay out of that line, and grass grows there. */ view(c: Castle): View; /** Told the plan before anything is laid. */ planned?(p: Plan): void; trees?: number; /** Clumps of grass near the viewer, and pictures of grass further out. */ blades?: number; cards?: number };
 
 const toSegment = (x: number, z: number, [ax, az]: Point, [bx, bz]: Point) => { const l = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l)); return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t); };
 
-export async function estate(stage: Stage, finish: Finish, options: EstateOptions): Promise<Estate> {
+export async function estate(finish: Finish, options: EstateOptions): Promise<Estate> {
   options.planned?.(plan(options));
   const built = castle(options, finish), p = built.plan, { ground } = p, g = p.gate, object = new THREE.Group(), n = p.outline.length;
   const start: Point = [g.centre[0] + g.out[0] * (g.bridge + 1), g.centre[1] + g.out[1] * (g.bridge + 1)], way = road(p.natural, start, g.out, 330);
@@ -69,23 +69,21 @@ export async function estate(stage: Stage, finish: Finish, options: EstateOption
   const open = (x: number, z: number, room: number) => { const t = ((x - vx) * (lx - vx) + (z - vz) * (lz - vz)) / ll, s = Math.abs((x - vx) * (lz - vz) - (z - vz) * (lx - vx)) / ll; return t > -4 && t < ll + 10 && s < room + t * 0.62; };
   const clear = (x: number, z: number, room: number) => !p.inside(x, z) && p.outline.every((a, i) => toSegment(x, z, a, p.outline[(i + 1) % n]) > room + 6) && toPath(way, x, z) > room;
   if (options.trees !== 0) {
-    // Woods stand on the far slopes. Close to the walls the garrison keeps the field open, but for some scrub.
-    const far: Tree[] = [], spots: Spot[] = [], cells = new Map<string, { x: number; z: number }[]>(), north = options.style.id === "north", want = options.trees ?? 4200;
-    const near = north ? ["greyhaven-pines.kit.spruce", "greyhaven-pines.kit.scots-pine", "greyhaven-trees.kit.birch"] : ["greyhaven-trees.kit.oak", "greyhaven-trees.kit.beech", "greyhaven-trees.kit.beech-2"], bushes = ["woodland-bushes.kit.hawthorn-1", "woodland-bushes.kit.hazel-1", "woodland-bushes.kit.juniper-1", "woodland-bushes.kit.bramble-1"];
-    for (let i = 0; i < 60_000 && far.length < want; i++) {
-      const a = r() * Math.PI * 2, d = 44 + 450 * Math.sqrt(r()), x = Math.cos(a) * d, z = Math.sin(a) * d, edge = smooth(0.47, 0.56, wood(x, z)) * smooth(100, 128, d), from = Math.hypot(x - vx, z - vz), scrub = d < 128;
-      if (r() > (scrub ? 0.01 : 0.004) + edge || !clear(x, z, scrub ? 4 : 8) || (open(x, z, scrub ? 4 : 12) && d < 190) || from < 14) continue;
+    // Woods stand on the far slopes. The garrison keeps the field round the walls open.
+    const trees: Tree[] = [], cells = new Map<string, { x: number; z: number }[]>(), north = options.style.id === "north", want = options.trees ?? 4200;
+    for (let i = 0; i < 60_000 && trees.length < want; i++) {
+      const a = r() * Math.PI * 2, d = 100 + 394 * Math.sqrt(r()), x = Math.cos(a) * d, z = Math.sin(a) * d;
+      // They are painted, so none may stand close to the viewer.
+      if (r() > 0.004 + smooth(0.47, 0.56, wood(x, z)) * smooth(100, 128, d) || !clear(x, z, 8) || (open(x, z, 12) && d < 190) || Math.hypot(x - vx, z - vz) < 95) continue;
       const cx = Math.floor(x / 5), cz = Math.floor(z / 5);
       let tight = false;
-      for (let q = -1; q < 2 && !tight; q++) for (let w = -1; w < 2 && !tight; w++) tight = !!cells.get(`${cx + q}/${cz + w}`)?.some((s) => Math.hypot(s.x - x, s.z - z) < (scrub ? 2 : 4));
+      for (let q = -1; q < 2 && !tight; q++) for (let w = -1; w < 2 && !tight; w++) tight = !!cells.get(`${cx + q}/${cz + w}`)?.some((s) => Math.hypot(s.x - x, s.z - z) < 4);
       if (tight) continue;
       cells.set(`${cx}/${cz}`, [...(cells.get(`${cx}/${cz}`) ?? []), { x, z }]);
       const conifer = noise3(x * 0.02, 8, z * 0.02, 33) * 0.7 + r() * 0.3 < (north ? 0.62 : 0.3);
-      if (scrub) spots.push({ x, z, size: r.range(0.7, 1.4), turn: r() * 7, key: r.pick(bushes), level: from < 60 ? "lod0" : "lod1" });
-      else if (from < 105) spots.push({ x, z, size: r.range(0.75, 1.2), turn: r() * 7, key: r.pick(near), level: "lod1" });
-      else far.push({ x, z, size: conifer ? r.range(12, 21) : r.range(9, 15), conifer });
+      trees.push({ x, z, size: conifer ? r.range(12, 21) : r.range(9, 15), conifer });
     }
-    object.add(woods(ground, far, seed), await scatter(stage, ground, spots, { shadow: true }));
+    object.add(woods(ground, trees, seed));
   }
   object.add(litter());
   if (options.blades !== 0) {

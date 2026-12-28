@@ -8,11 +8,11 @@
   "sideEffects": false,
   "exports": { ".": "./src/index.ts" },
   "scripts": {
-    "check": "tsc -p . && bun test",
-    "test": "bun test"
+    "check": "tsc -p . && bun test --parallel=4",
+    "test": "bun test --parallel=4"
   },
   "dependencies": {
-    "@moritzbrantner/asset-kit-core": "git+https://github.com/moritzbrantner/asset-kit-core.git#3edd0f41fd91e91096bf6cfcc5d23e1d3c41ac77",
+    "@moritzbrantner/asset-kit-core": "git+https://github.com/moritzbrantner/asset-kit-core.git#20377d1b14865b18718d5adf17a175d6cab1c004",
     "polygon-clipping": "^0.15.7",
     "three": "0.188.0",
     "three-mesh-bvh": "^0.10.1"

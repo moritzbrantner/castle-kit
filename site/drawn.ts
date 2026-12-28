@@ -1,4 +1,4 @@
-// The planning scene: corners that can be moved, and guards who walk the way the plan promises.
+// The planning scene: corners that can be moved, and lanterns that are carried along the way the plan promises.
 import type { Built, Stage, Values, View } from "@moritzbrantner/asset-kit-core/stage";
 import * as THREE from "three";
 import { wave } from "../src/castle.ts";
@@ -6,6 +6,7 @@ import type { Point } from "../src/frame.ts";
 import { drawOutline, type Ground } from "../src/plan.ts";
 import { reach, type Walkway } from "../src/route.ts";
 import { estate } from "./estate.ts";
+import { lanterns } from "./lanterns.ts";
 import { finishOf, styleOf } from "./shop.ts";
 
 const shapes: Record<string, Point[]> = {
@@ -53,25 +54,16 @@ export async function drawPlan(stage: Stage, v: Values, ground: Ground, linked?:
   const asked = new URLSearchParams(location.hash.split("?")[1]).get("corners")?.split("_").map((c) => c.split(",").map(Number) as Point);
   if (asked && asked.length > 2 && asked.every((p) => p.length === 2 && p.every(Number.isFinite))) moved = { of, corners: asked };
   const view: View = linked ?? { position: [40, 44, 58], target: [0, 4, 2], fov: 38 };
-  const make = (outline: Point[]) => estate(stage, finish, { style, seed, outline, age: 0.4, detail: 0, ground, wallHeight: Number(v.wall), blades: 0, view: () => view });
+  const make = (outline: Point[]) => estate(finish, { style, seed, outline, age: 0.4, detail: 0, ground, wallHeight: Number(v.wall), blades: 0, view: () => view });
   let corners = moved?.of === of ? moved.corners : drawn(), problem = "", made: Awaited<ReturnType<typeof make>>;
   try { made = await make(corners); } catch (e) {
     problem = e instanceof Error ? e.message : String(e);
     moved = undefined;
     made = await make(corners = drawn());
   }
-  const { castle: c, object } = made, path = round(c.walkways), along = [0];
-  for (let i = 1; i < path.length; i++) along.push(along[i - 1] + path[i].distanceTo(path[i - 1]));
-  const whole = along.at(-1) ?? 0, line = ribbon(path);
+  const { castle: c, object } = made, path = round(c.walkways), line = ribbon(path), lights = lanterns(path, finish), whole = lights.length;
   line.visible = Boolean(v.route);
-  object.add(line);
-  const keys = ["siege-garrison.person.guard", "siege-garrison.person.archer"], guards = await Promise.all(Array.from({ length: 7 }, async (_, i) => {
-    const { scene, clips } = await stage.load(keys[i % 2]), mixer = new THREE.AnimationMixer(scene), clip = clips.find((x) => x.name === "walk") ?? clips[0];
-    mixer.clipAction(clip).play();
-    object.add(scene);
-    return { scene, mixer, clip };
-  }));
-  const STEP = 1.35;
+  object.add(line, lights.object);
   return {
     object, camera: view,
     set(next) { line.visible = Boolean(next.route); },
@@ -80,20 +72,7 @@ export async function drawPlan(stage: Stage, v: Values, ground: Ground, linked?:
       made.sample(camera);
       wave(c.flags, t);
       made.gate?.turn(made.gate.mechanism.turns);
-      guards.forEach(({ scene, mixer, clip }, i) => {
-        scene.visible = whole > 1;
-        if (!scene.visible) return;
-        const s = (t * STEP + (i * whole) / guards.length) % whole;
-        let k = along.findIndex((a) => a > s);
-        k = Math.max(1, k);
-        const a = path[k - 1], b = path[k], f = (s - along[k - 1]) / Math.max(1e-6, along[k] - along[k - 1]);
-        scene.position.lerpVectors(a, b, f);
-        // They look a little ahead, so that they do not snap round corners.
-        let j = k;
-        while (j < path.length - 1 && along[j] < s + 0.7) j++;
-        if (Math.hypot(path[j].x - scene.position.x, path[j].z - scene.position.z) > 0.05) scene.rotation.y = Math.atan2(path[j].x - scene.position.x, path[j].z - scene.position.z);
-        mixer.setTime((t + i * 0.37) % clip.duration);
-      });
+      lights.sample(t);
     },
     pick(hit) {
       if (hit.object.name !== "land") return;

@@ -47,7 +47,7 @@ const home: ShowScene = {
   async build(stage, v) {
     const style = styleOf(v.style), seed = Number(v.seed);
     let view: View = field;
-    const made = await estate(stage, await finishOf(stage, style.id), { style, seed, age: ageOf(v.age), keep: Boolean(v.keep), ground: land("hill", seed, 15), size: 31, approach: 1.75, detail: 1, view: (c) => (view = linked() ?? viewOf(c, String(v.view))) });
+    const made = await estate(await finishOf(stage, style.id), { style, seed, age: ageOf(v.age), keep: Boolean(v.keep), ground: land("hill", seed, 15), size: 31, approach: 1.75, detail: 1, view: (c) => (view = linked() ?? viewOf(c, String(v.view))) });
     const { castle: c } = made;
     return {
       object: made.object, camera: view,
@@ -164,7 +164,7 @@ const gateway: ShowScene = {
     const style = styleOf(v.style), cut = Boolean(v.cut);
     let camera: View | undefined;
     let g: Castle["plan"]["gate"];
-    const made = await estate(stage, await finishOf(stage, style.id), {
+    const made = await estate(await finishOf(stage, style.id), {
       style, seed: 12, age: 0.45, outline: [[-24, 14], [24, 14], [20, -26], [-20, -26]], keep: false, blades: 3000, cards: 20_000,
       ground: land("level", 12), only: (name) => name === "gatehouse" || name === "flags" || !cut || /^(curtain|tower)/.test(name),
       section: cut ? (x, z, part) => { const s = (x - g.centre[0]) * g.along[0] + (z - g.centre[1]) * g.along[1], d = (x - g.centre[0]) * g.out[0] + (z - g.centre[1]) * g.out[1]; return s > (part === "gate-vault" ? 0.5 : g.width / 2 + 0.06) && s < 9.5 && d > -14; } : undefined,
@@ -188,8 +188,8 @@ const gateway: ShowScene = {
 };
 
 const plans: ShowScene = {
-  id: "plan", title: "Draw the plan", text: "Click the ground, and the nearest corner moves there. Walls step with the land, towers stand at every corner, and a guard walks from the gate up to every wall walk.",
-  mood: "day", ground: "none", duration: 90, start: 24, camera: { position: [40, 44, 58], target: [0, 4, 2], fov: 38 },
+  id: "plan", title: "Draw the plan", text: "Click the ground, and the nearest corner moves there. Walls step with the land, towers stand at every corner, and lanterns are carried from the gate up to every wall walk.",
+  mood: "dusk", ground: "none", duration: 90, start: 24, camera: { position: [40, 44, 58], target: [0, 4, 2], fov: 38 },
   controls: [
     styleChoice("brick"),
     { key: "shape", label: "Outline", type: "choice", options: [{ value: "drawn", label: "From the seed" }, { value: "triangle", label: "Triangle" }, { value: "long", label: "Long" }, { value: "bent", label: "Bent" }], value: "bent" },

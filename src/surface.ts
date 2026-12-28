@@ -7,9 +7,9 @@ export type Slot = "stone" | "wall" | "works";
 /** The three materials a whole castle is drawn with. */
 export type Finish = Record<Slot, THREE.Material>;
 
-export type Cell = { uv: number[]; size: number[]; relief?: number[][] };
+export type Cell = { uv: number[]; size: number[]; relief?: number[][]; /** Average colour in linear light. */ mean: number[] };
 type Atlas = { size: number[]; cells: Record<string, Cell[]> };
-export const atlases = data as unknown as { stone: Record<StoneName, Atlas>; wall: Record<StoneName, { metres: [number, number] }>; works: Atlas };
+export const atlases = data as unknown as { stone: Record<StoneName, Atlas>; wall: Record<StoneName, { metres: [number, number]; mean: number[] }>; works: Atlas };
 
 export const cell = (atlas: Atlas, group: string, pick: number): Cell => {
   const list = atlas.cells[group];
